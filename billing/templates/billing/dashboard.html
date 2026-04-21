@@ -1,0 +1,138 @@
+{% extends "billing/base.html" %}
+
+{% block content %}
+<!-- Stats Grid -->
+<div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap:20px; margin-bottom:28px;">
+
+  <div class="stat-card accent" id="stat-total-invoices">
+    <div class="stat-icon" style="background:rgba(99,102,241,.15); color:var(--accent);">
+      <i class="fas fa-file-invoice"></i>
+    </div>
+    <div class="stat-value">{{ total_invoices }}</div>
+    <div class="stat-label">Total Invoices</div>
+  </div>
+
+  <div class="stat-card success" id="stat-revenue">
+    <div class="stat-icon" style="background:rgba(16,185,129,.15); color:var(--success);">
+      <i class="fas fa-indian-rupee-sign"></i>
+    </div>
+    <div class="stat-value rupee">₹{{ total_revenue|floatformat:0 }}</div>
+    <div class="stat-label">Revenue Collected</div>
+  </div>
+
+  <div class="stat-card warning" id="stat-pending">
+    <div class="stat-icon" style="background:rgba(245,158,11,.15); color:var(--warning);">
+      <i class="fas fa-clock"></i>
+    </div>
+    <div class="stat-value rupee">₹{{ total_pending_amount|floatformat:0 }}</div>
+    <div class="stat-label">Pending Amount</div>
+  </div>
+
+  <div class="stat-card info" id="stat-clients">
+    <div class="stat-icon" style="background:rgba(59,130,246,.15); color:var(--info);">
+      <i class="fas fa-users"></i>
+    </div>
+    <div class="stat-value">{{ total_clients }}</div>
+    <div class="stat-label">Total Clients</div>
+  </div>
+
+  <div class="stat-card success" id="stat-paid">
+    <div class="stat-icon" style="background:rgba(16,185,129,.15); color:var(--success);">
+      <i class="fas fa-check-circle"></i>
+    </div>
+    <div class="stat-value">{{ paid_count }}</div>
+    <div class="stat-label">Invoices Paid</div>
+  </div>
+
+  <div class="stat-card warning" id="stat-drafts">
+    <div class="stat-icon" style="background:rgba(245,158,11,.15); color:var(--warning);">
+      <i class="fas fa-pencil-alt"></i>
+    </div>
+    <div class="stat-value">{{ draft_count }}</div>
+    <div class="stat-label">Drafts</div>
+  </div>
+
+</div>
+
+<!-- Recent Invoices -->
+<div class="card-custom">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+    <h2 style="font-size:1rem; font-weight:700; color:var(--text-primary);">
+      <i class="fas fa-history" style="color:var(--accent); margin-right:8px;"></i>Recent Invoices
+    </h2>
+    <a href="{% url 'invoice_list' %}" class="btn-outline-custom" id="btn-view-all">View All</a>
+  </div>
+
+  {% if recent_invoices %}
+  <div style="overflow-x:auto;">
+    <table class="table-custom" id="recent-invoices-table">
+      <thead>
+        <tr>
+          <th>Invoice #</th>
+          <th>Client</th>
+          <th>Issue Date</th>
+          <th>Due Date</th>
+          <th>Status</th>
+          <th>Amount</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for inv in recent_invoices %}
+        <tr>
+          <td><span style="color:var(--accent); font-weight:600;">{{ inv.invoice_number }}</span></td>
+          <td>
+            <div style="font-weight:500;">{{ inv.client.name }}</div>
+            <div style="font-size:0.75rem; color:var(--text-muted);">{{ inv.client.email }}</div>
+          </td>
+          <td style="color:var(--text-secondary);">{{ inv.issue_date|date:"d M Y" }}</td>
+          <td style="color:{% if inv.is_overdue %}var(--danger){% else %}var(--text-secondary){% endif %};">
+            {{ inv.due_date|date:"d M Y" }}
+          </td>
+          <td>
+            <span class="status-badge {{ inv.status_badge_class }}">
+              <span>●</span> {{ inv.get_status_display }}
+            </span>
+          </td>
+          <td style="font-weight:600; color:var(--text-primary);" class="rupee">₹{{ inv.grand_total|floatformat:2 }}</td>
+          <td>
+            <a href="{% url 'invoice_detail' inv.pk %}" class="btn-outline-custom" style="padding:5px 12px; font-size:0.78rem;">
+              <i class="fas fa-eye"></i> View
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div style="text-align:center; padding:50px 0; color:var(--text-muted);">
+    <i class="fas fa-file-invoice" style="font-size:3rem; margin-bottom:16px; display:block; opacity:.3;"></i>
+    <p style="font-size:1rem; margin-bottom:8px;">No invoices yet</p>
+    <a href="{% url 'invoice_create' %}" class="btn-accent" style="margin-top:12px;" id="btn-create-first">
+      <i class="fas fa-plus"></i> Create your first invoice
+    </a>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Quick Actions -->
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:20px;">
+  <a href="{% url 'invoice_create' %}" class="card-custom" id="quick-create-invoice"
+     style="text-decoration:none; display:flex; align-items:center; gap:16px; cursor:pointer;">
+    <div style="width:48px;height:48px;background:rgba(99,102,241,.2);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;">📄</div>
+    <div>
+      <div style="font-weight:600; color:var(--text-primary);">Create Invoice</div>
+      <div style="font-size:0.8rem; color:var(--text-muted);">Generate a new GST invoice</div>
+    </div>
+  </a>
+  <a href="{% url 'client_create' %}" class="card-custom" id="quick-create-client"
+     style="text-decoration:none; display:flex; align-items:center; gap:16px; cursor:pointer;">
+    <div style="width:48px;height:48px;background:rgba(16,185,129,.2);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;">👤</div>
+    <div>
+      <div style="font-weight:600; color:var(--text-primary);">Add Client</div>
+      <div style="font-size:0.8rem; color:var(--text-muted);">Register a new billing client</div>
+    </div>
+  </a>
+</div>
+{% endblock %}

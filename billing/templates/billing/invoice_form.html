@@ -1,0 +1,240 @@
+{% extends "billing/base.html" %}
+
+{% block topbar_actions %}
+<a href="{% url 'invoice_list' %}" class="btn-outline-custom" id="btn-back-list">
+  <i class="fas fa-arrow-left"></i> Back
+</a>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .items-table th, .items-table td { padding: 10px 14px; }
+  .items-table th { font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); }
+  .delete-row-btn { cursor:pointer; color:var(--danger); background:none; border:none; font-size:1rem; }
+  .add-item-btn { color:var(--accent); background:none; border:1px dashed var(--accent); border-radius:8px; padding:8px 18px; cursor:pointer; font-size:.85rem; font-weight:600; transition:.2s; width:100%; margin-top:4px; }
+  .add-item-btn:hover { background:rgba(99,102,241,.1); }
+  #summary-box { background:rgba(99,102,241,.07); border:1px solid var(--border); border-radius:12px; padding:20px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<form method="post" id="invoice-form">
+{% csrf_token %}
+
+<div style="display:grid; grid-template-columns:1fr 340px; gap:24px; align-items:start;">
+
+  <!-- Left column -->
+  <div>
+    <!-- Invoice Info -->
+    <div class="card-custom" style="margin-bottom:20px;">
+      <h3 style="font-size:.95rem; font-weight:700; margin-bottom:18px; color:var(--text-primary);">
+        <i class="fas fa-info-circle" style="color:var(--accent); margin-right:8px;"></i>Invoice Details
+      </h3>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
+        <div class="col-span-2" style="grid-column:1/-1;">
+          <label class="form-label">Client *</label>
+          {{ form.client }}
+          {% if form.client.errors %}<div style="color:var(--danger); font-size:.78rem; margin-top:4px;">{{ form.client.errors }}</div>{% endif %}
+        </div>
+        <div>
+          <label class="form-label">Status</label>
+          {{ form.status }}
+        </div>
+        <div></div>
+        <div>
+          <label class="form-label">Issue Date *</label>
+          {{ form.issue_date }}
+        </div>
+        <div>
+          <label class="form-label">Due Date *</label>
+          {{ form.due_date }}
+        </div>
+        <div>
+          <label class="form-label">CGST Rate (%)</label>
+          {{ form.cgst_rate }}
+        </div>
+        <div>
+          <label class="form-label">SGST Rate (%)</label>
+          {{ form.sgst_rate }}
+        </div>
+        <div style="grid-column:1/-1;">
+          <label class="form-label">Notes (for client)</label>
+          {{ form.notes }}
+        </div>
+        <div style="grid-column:1/-1;">
+          <label class="form-label">Terms & Conditions</label>
+          {{ form.terms }}
+        </div>
+      </div>
+    </div>
+
+    <!-- Line Items -->
+    <div class="card-custom">
+      <h3 style="font-size:.95rem; font-weight:700; margin-bottom:18px; color:var(--text-primary);">
+        <i class="fas fa-list" style="color:var(--accent); margin-right:8px;"></i>Line Items
+      </h3>
+
+      {{ formset.management_form }}
+
+      <div style="overflow-x:auto;">
+        <table style="width:100%; border-collapse:separate; border-spacing:0;" class="items-table" id="items-table">
+          <thead>
+            <tr>
+              <th style="width:35%;">Description</th>
+              <th style="width:14%;">HSN/SAC</th>
+              <th style="width:12%;">Qty</th>
+              <th style="width:16%;">Unit Price (₹)</th>
+              <th style="width:16%;">Amount (₹)</th>
+              <th style="width:7%;"></th>
+            </tr>
+          </thead>
+          <tbody id="formset-body">
+            {% for item_form in formset %}
+            <tr class="item-row" id="item-row-{{ forloop.counter0 }}">
+              {% for hidden in item_form.hidden_fields %}{{ hidden }}{% endfor %}
+              <td>{{ item_form.description }}</td>
+              <td>{{ item_form.hsn_code }}</td>
+              <td>{{ item_form.quantity }}</td>
+              <td>{{ item_form.unit_price }}</td>
+              <td>
+                <div class="form-control item-total" style="background:rgba(99,102,241,.07) !important; color:var(--accent) !important; font-weight:600; cursor:default;">₹0.00</div>
+              </td>
+              <td style="text-align:center; vertical-align:middle;">
+                {% if item_form.DELETE %}
+                <div style="display:none;">{{ item_form.DELETE }}</div>
+                {% endif %}
+                <button type="button" class="delete-row-btn" title="Remove item">
+                  <i class="fas fa-trash-alt"></i>
+                </button>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <button type="button" class="add-item-btn" id="add-item-btn">
+        <i class="fas fa-plus"></i> Add Item
+      </button>
+    </div>
+  </div>
+
+  <!-- Right column: Summary -->
+  <div style="position:sticky; top:80px;">
+    <div class="card-custom" id="summary-card">
+      <h3 style="font-size:.95rem; font-weight:700; margin-bottom:20px; color:var(--text-primary);">
+        <i class="fas fa-calculator" style="color:var(--accent); margin-right:8px;"></i>Invoice Summary
+      </h3>
+
+      <div id="summary-box">
+        <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+          <span style="color:var(--text-secondary); font-size:.875rem;">Subtotal</span>
+          <span class="rupee" style="font-weight:600;" id="summary-subtotal">₹0.00</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+          <span style="color:var(--text-secondary); font-size:.875rem;">CGST (<span id="cgst-rate-label">9</span>%)</span>
+          <span class="rupee" style="color:var(--warning); font-weight:500;" id="summary-cgst">₹0.00</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+          <span style="color:var(--text-secondary); font-size:.875rem;">SGST (<span id="sgst-rate-label">9</span>%)</span>
+          <span class="rupee" style="color:var(--warning); font-weight:500;" id="summary-sgst">₹0.00</span>
+        </div>
+        <hr class="divider" />
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:1rem; font-weight:700; color:var(--text-primary);">Grand Total</span>
+          <span class="rupee" style="font-size:1.4rem; font-weight:800; color:var(--accent);" id="summary-total">₹0.00</span>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-accent" style="width:100%; margin-top:20px; justify-content:center; padding:12px;" id="btn-submit-invoice">
+        <i class="fas fa-save"></i> {{ action }} Invoice
+      </button>
+      <a href="{% url 'invoice_list' %}" class="btn-outline-custom" style="width:100%; margin-top:10px; justify-content:center; padding:10px;" id="btn-cancel-invoice">
+        Cancel
+      </a>
+    </div>
+  </div>
+
+</div>
+</form>
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+// ── Live GST calculation ────────────────────────────────
+
+const formsetBody = document.getElementById('formset-body');
+const totalForms  = document.getElementById('id_items-TOTAL_FORMS');
+
+function fmt(n) { return '₹' + parseFloat(n || 0).toFixed(2); }
+
+function recalc() {
+  let subtotal = 0;
+  formsetBody.querySelectorAll('.item-row:not(.deleted)').forEach(row => {
+    const qty   = parseFloat(row.querySelector('.item-qty')?.value)   || 0;
+    const price = parseFloat(row.querySelector('.item-price')?.value) || 0;
+    const lineTotal = qty * price;
+    subtotal += lineTotal;
+    const totalCell = row.querySelector('.item-total');
+    if (totalCell) totalCell.textContent = fmt(lineTotal);
+  });
+
+  const cgstRate = parseFloat(document.querySelector('[name$="cgst_rate"]')?.value) || 9;
+  const sgstRate = parseFloat(document.querySelector('[name$="sgst_rate"]')?.value) || 9;
+  const cgst = subtotal * cgstRate / 100;
+  const sgst = subtotal * sgstRate / 100;
+  const grand = subtotal + cgst + sgst;
+
+  document.getElementById('summary-subtotal').textContent = fmt(subtotal);
+  document.getElementById('summary-cgst').textContent     = fmt(cgst);
+  document.getElementById('summary-sgst').textContent     = fmt(sgst);
+  document.getElementById('summary-total').textContent    = fmt(grand);
+  document.getElementById('cgst-rate-label').textContent  = cgstRate;
+  document.getElementById('sgst-rate-label').textContent  = sgstRate;
+}
+
+// Event delegation for dynamic rows
+document.addEventListener('input', e => {
+  if (e.target.matches('.item-qty, .item-price')) recalc();
+  if (e.target.matches('[name$="cgst_rate"], [name$="sgst_rate"]')) recalc();
+});
+
+// ── Add row ──────────────────────────────────────────────
+document.getElementById('add-item-btn').addEventListener('click', () => {
+  const count = parseInt(totalForms.value);
+  const firstRow = formsetBody.querySelector('.item-row');
+  const newRow = firstRow.cloneNode(true);
+  newRow.id = 'item-row-' + count;
+  newRow.classList.remove('deleted');
+
+  // Update field names/ids
+  newRow.querySelectorAll('[name], [id]').forEach(el => {
+    if (el.name) el.name = el.name.replace(/-\d+-/, `-${count}-`);
+    if (el.id)   el.id   = el.id.replace(/-\d+-/, `-${count}-`);
+    if (el.tagName === 'INPUT') {
+      el.value = '';
+      if (el.type === 'checkbox') el.checked = false;
+    }
+  });
+  newRow.querySelector('.item-total').textContent = '₹0.00';
+  formsetBody.appendChild(newRow);
+  totalForms.value = count + 1;
+});
+
+// ── Delete row ───────────────────────────────────────────
+document.addEventListener('click', e => {
+  if (e.target.closest('.delete-row-btn')) {
+    const row = e.target.closest('.item-row');
+    const deleteCheck = row.querySelector('input[type=checkbox][id*=DELETE]');
+    if (deleteCheck) { deleteCheck.checked = true; }
+    row.classList.add('deleted');
+    row.style.display = 'none';
+    recalc();
+  }
+});
+
+// Initial calc
+recalc();
+</script>
+{% endblock %}

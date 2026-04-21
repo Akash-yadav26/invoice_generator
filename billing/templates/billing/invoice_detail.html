@@ -1,0 +1,180 @@
+{% extends "billing/base.html" %}
+
+{% block topbar_actions %}
+<div style="display:flex; gap:10px;">
+  <a href="{% url 'invoice_pdf' invoice.pk %}" class="btn-accent" id="btn-download-pdf"
+     style="background:linear-gradient(135deg,#10b981,#34d399);">
+    <i class="fas fa-download"></i> Download PDF
+  </a>
+  {% if invoice.status != 'PAID' %}
+  <form method="post" action="{% url 'invoice_mark_paid' invoice.pk %}" style="display:inline;">
+    {% csrf_token %}
+    <button type="submit" class="btn-accent" id="btn-mark-paid"
+      style="background:linear-gradient(135deg,#3b82f6,#60a5fa);">
+      <i class="fas fa-check"></i> Mark Paid
+    </button>
+  </form>
+  {% endif %}
+  <a href="{% url 'invoice_update' invoice.pk %}" class="btn-outline-custom" id="btn-edit-invoice">
+    <i class="fas fa-edit"></i> Edit
+  </a>
+  <a href="{% url 'invoice_delete' invoice.pk %}" class="btn-outline-custom" id="btn-delete-invoice"
+     style="color:var(--danger); border-color:rgba(239,68,68,.3);">
+    <i class="fas fa-trash"></i>
+  </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div style="display:grid; grid-template-columns:1fr 300px; gap:24px; align-items:start;">
+
+  <!-- Invoice Document Preview -->
+  <div class="card-custom" id="invoice-preview">
+    <!-- Header -->
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:32px;">
+      <div>
+        <div style="font-size:2rem; font-weight:800; color:var(--accent); letter-spacing:-.02em;">INVOICE</div>
+        <div style="font-size:1.1rem; color:var(--text-secondary); margin-top:4px;">#{{ invoice.invoice_number }}</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:1.3rem; font-weight:700; color:var(--text-primary);">InvoicePro</div>
+        <div style="font-size:0.8rem; color:var(--text-muted); margin-top:4px;">Professional Billing System</div>
+      </div>
+    </div>
+
+    <!-- Bill To / Invoice Info -->
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:32px; margin-bottom:32px;">
+      <div>
+        <div style="font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:.09em; color:var(--text-muted); margin-bottom:10px;">Bill To</div>
+        <div style="font-size:1rem; font-weight:700; color:var(--text-primary);">{{ invoice.client.name }}</div>
+        <div style="color:var(--text-secondary); font-size:.875rem; margin-top:4px;">{{ invoice.client.email }}</div>
+        {% if invoice.client.phone %}<div style="color:var(--text-secondary); font-size:.875rem;">{{ invoice.client.phone }}</div>{% endif %}
+        {% if invoice.client.address %}<div style="color:var(--text-muted); font-size:.82rem; margin-top:6px;">{{ invoice.client.address }}</div>{% endif %}
+        {% if invoice.client.city or invoice.client.state %}
+        <div style="color:var(--text-muted); font-size:.82rem;">{{ invoice.client.city }}{% if invoice.client.city and invoice.client.state %}, {% endif %}{{ invoice.client.state }} {{ invoice.client.pincode }}</div>
+        {% endif %}
+        {% if invoice.client.gstin %}
+        <div style="margin-top:8px; font-size:.8rem; background:rgba(99,102,241,.1); color:var(--accent); padding:4px 10px; border-radius:6px; display:inline-block;">
+          GSTIN: {{ invoice.client.gstin }}
+        </div>
+        {% endif %}
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:.09em; color:var(--text-muted); margin-bottom:10px;">Invoice Info</div>
+        <table style="width:100%; font-size:.875rem;">
+          <tr>
+            <td style="color:var(--text-muted); padding:3px 0;">Issue Date</td>
+            <td style="color:var(--text-primary); font-weight:500; text-align:right;">{{ invoice.issue_date|date:"d M Y" }}</td>
+          </tr>
+          <tr>
+            <td style="color:var(--text-muted); padding:3px 0;">Due Date</td>
+            <td style="color:{% if invoice.is_overdue %}var(--danger){% else %}var(--text-primary){% endif %}; font-weight:500; text-align:right;">{{ invoice.due_date|date:"d M Y" }}</td>
+          </tr>
+          <tr>
+            <td style="color:var(--text-muted); padding:3px 0;">Status</td>
+            <td style="text-align:right;">
+              <span class="status-badge {{ invoice.status_badge_class }}">● {{ invoice.get_status_display }}</span>
+            </td>
+          </tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- Line Items -->
+    <div style="border:1px solid var(--border); border-radius:10px; overflow:hidden; margin-bottom:24px;">
+      <table style="width:100%; border-collapse:collapse;" id="line-items-table">
+        <thead>
+          <tr style="background:rgba(255,255,255,.03);">
+            <th style="padding:12px 16px; text-align:left; font-size:.7rem; text-transform:uppercase; letter-spacing:.07em; color:var(--text-muted); border-bottom:1px solid var(--border);">#</th>
+            <th style="padding:12px 16px; text-align:left; font-size:.7rem; text-transform:uppercase; letter-spacing:.07em; color:var(--text-muted); border-bottom:1px solid var(--border);">Description</th>
+            <th style="padding:12px 16px; text-align:left; font-size:.7rem; text-transform:uppercase; letter-spacing:.07em; color:var(--text-muted); border-bottom:1px solid var(--border);">HSN/SAC</th>
+            <th style="padding:12px 16px; text-align:right; font-size:.7rem; text-transform:uppercase; letter-spacing:.07em; color:var(--text-muted); border-bottom:1px solid var(--border);">Qty</th>
+            <th style="padding:12px 16px; text-align:right; font-size:.7rem; text-transform:uppercase; letter-spacing:.07em; color:var(--text-muted); border-bottom:1px solid var(--border);">Rate (₹)</th>
+            <th style="padding:12px 16px; text-align:right; font-size:.7rem; text-transform:uppercase; letter-spacing:.07em; color:var(--text-muted); border-bottom:1px solid var(--border);">Amount (₹)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in invoice.items.all %}
+          <tr style="border-bottom:1px solid rgba(45,50,80,.5);">
+            <td style="padding:12px 16px; color:var(--text-muted); font-size:.85rem;">{{ forloop.counter }}</td>
+            <td style="padding:12px 16px; color:var(--text-primary); font-weight:500;">{{ item.description }}</td>
+            <td style="padding:12px 16px; color:var(--text-muted); font-size:.82rem;">{{ item.hsn_code|default:"—" }}</td>
+            <td style="padding:12px 16px; text-align:right; color:var(--text-secondary);">{{ item.quantity }}</td>
+            <td style="padding:12px 16px; text-align:right; color:var(--text-secondary);">{{ item.unit_price|floatformat:2 }}</td>
+            <td style="padding:12px 16px; text-align:right; font-weight:600; color:var(--text-primary);">{{ item.line_total|floatformat:2 }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Totals -->
+    <div style="display:flex; justify-content:flex-end;">
+      <div style="min-width:280px; background:rgba(99,102,241,.07); border:1px solid var(--border); border-radius:10px; padding:18px;" id="totals-box">
+        <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+          <span style="color:var(--text-secondary); font-size:.875rem;">Subtotal</span>
+          <span class="rupee" style="font-weight:600; color:var(--text-primary);">₹{{ invoice.subtotal|floatformat:2 }}</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+          <span style="color:var(--text-secondary); font-size:.875rem;">CGST ({{ invoice.cgst_rate }}%)</span>
+          <span class="rupee" style="color:var(--warning);">₹{{ invoice.cgst_amount|floatformat:2 }}</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:14px;">
+          <span style="color:var(--text-secondary); font-size:.875rem;">SGST ({{ invoice.sgst_rate }}%)</span>
+          <span class="rupee" style="color:var(--warning);">₹{{ invoice.sgst_amount|floatformat:2 }}</span>
+        </div>
+        <hr style="border-color:var(--border); margin:0 0 14px;" />
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:1rem; font-weight:700; color:var(--text-primary);">Grand Total</span>
+          <span class="rupee" style="font-size:1.5rem; font-weight:800; color:var(--accent);">₹{{ invoice.grand_total|floatformat:2 }}</span>
+        </div>
+      </div>
+    </div>
+
+    {% if invoice.notes %}
+    <div style="margin-top:28px; padding-top:20px; border-top:1px solid var(--border);">
+      <div style="font-size:.75rem; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:var(--text-muted); margin-bottom:8px;">Notes</div>
+      <p style="color:var(--text-secondary); font-size:.875rem; line-height:1.6;">{{ invoice.notes }}</p>
+    </div>
+    {% endif %}
+    {% if invoice.terms %}
+    <div style="margin-top:16px;">
+      <div style="font-size:.75rem; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:var(--text-muted); margin-bottom:8px;">Terms & Conditions</div>
+      <p style="color:var(--text-muted); font-size:.82rem; line-height:1.6;">{{ invoice.terms }}</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Side panel -->
+  <div>
+    <div class="card-custom" id="side-actions">
+      <h4 style="font-size:.875rem; font-weight:700; margin-bottom:16px; color:var(--text-primary);">Quick Actions</h4>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <a href="{% url 'invoice_pdf' invoice.pk %}" class="btn-accent" style="justify-content:center; padding:10px;" id="side-btn-pdf">
+          <i class="fas fa-file-pdf"></i> Download PDF
+        </a>
+        <a href="{% url 'invoice_update' invoice.pk %}" class="btn-outline-custom" style="justify-content:center; padding:10px;" id="side-btn-edit">
+          <i class="fas fa-edit"></i> Edit Invoice
+        </a>
+        {% if invoice.status != 'PAID' %}
+        <form method="post" action="{% url 'invoice_mark_paid' invoice.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="btn-outline-custom" style="width:100%; justify-content:center; padding:10px; color:var(--success); border-color:rgba(16,185,129,.4);" id="side-btn-paid">
+            <i class="fas fa-check-circle"></i> Mark as Paid
+          </button>
+        </form>
+        {% endif %}
+        <a href="{% url 'invoice_delete' invoice.pk %}" class="btn-outline-custom" style="justify-content:center; padding:10px; color:var(--danger); border-color:rgba(239,68,68,.3);" id="side-btn-delete">
+          <i class="fas fa-trash"></i> Delete
+        </a>
+      </div>
+
+      <hr class="divider" />
+      <div style="font-size:.78rem; color:var(--text-muted);">
+        <div style="margin-bottom:6px;"><i class="fas fa-calendar" style="width:16px;"></i> Created: {{ invoice.created_at|date:"d M Y, H:i" }}</div>
+        <div><i class="fas fa-sync" style="width:16px;"></i> Updated: {{ invoice.updated_at|date:"d M Y, H:i" }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "billing/base.html" %}
+{% block topbar_actions %}
+<a href="{% url 'client_list' %}" class="btn-outline-custom" id="btn-back"><i class="fas fa-arrow-left"></i> Back</a>
+{% endblock %}
+{% block content %}
+<div style="max-width:480px; margin:40px auto;">
+  <div class="card-custom" style="text-align:center; padding:40px;">
+    <div style="font-size:3rem; margin-bottom:16px;">👤</div>
+    <h2 style="font-size:1.2rem; font-weight:700; margin-bottom:10px; color:var(--text-primary);">Delete Client</h2>
+    <p style="color:var(--text-secondary); margin-bottom:6px;">Are you sure you want to delete</p>
+    <p style="color:var(--accent); font-weight:700; font-size:1rem; margin-bottom:6px;">{{ client.name }}</p>
+    <p style="color:var(--text-muted); font-size:.82rem; margin-bottom:24px;">This will also affect their invoice history.</p>
+    <form method="post" style="display:flex; gap:12px; justify-content:center;">
+      {% csrf_token %}
+      <button type="submit" class="btn-accent" style="background:linear-gradient(135deg,#ef4444,#f87171);" id="btn-confirm-client-delete">
+        <i class="fas fa-trash"></i> Yes, Delete
+      </button>
+      <a href="{% url 'client_list' %}" class="btn-outline-custom" id="btn-cancel-client-delete">Cancel</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

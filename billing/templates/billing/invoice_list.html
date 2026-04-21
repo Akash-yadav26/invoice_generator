@@ -1,0 +1,99 @@
+{% extends "billing/base.html" %}
+
+{% block topbar_actions %}
+<a href="{% url 'invoice_create' %}" class="btn-accent" id="btn-new-invoice">
+  <i class="fas fa-plus"></i> New Invoice
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="card-custom">
+  <!-- Filters -->
+  <form method="get" style="display:flex; gap:12px; margin-bottom:20px; flex-wrap:wrap;" id="filter-form">
+    <div style="flex:1; min-width:220px;">
+      <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search invoice # or client name..." id="search-input" />
+    </div>
+    <div style="min-width:160px;">
+      <select name="status" class="form-select" id="status-filter" onchange="this.form.submit()">
+        <option value="">All Statuses</option>
+        {% for val, label in status_choices %}
+        <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn-accent" id="btn-filter">
+      <i class="fas fa-search"></i> Search
+    </button>
+    {% if q or status_filter %}
+    <a href="{% url 'invoice_list' %}" class="btn-outline-custom" id="btn-clear-filter">Clear</a>
+    {% endif %}
+  </form>
+
+  <!-- Table -->
+  {% if invoices %}
+  <div style="overflow-x:auto;">
+    <table class="table-custom" id="invoices-table">
+      <thead>
+        <tr>
+          <th>Invoice #</th>
+          <th>Client</th>
+          <th>Issue Date</th>
+          <th>Due Date</th>
+          <th>Status</th>
+          <th>Subtotal</th>
+          <th>GST</th>
+          <th>Total</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for inv in invoices %}
+        <tr id="inv-row-{{ inv.pk }}">
+          <td>
+            <a href="{% url 'invoice_detail' inv.pk %}" style="color:var(--accent); font-weight:600; text-decoration:none;">
+              {{ inv.invoice_number }}
+            </a>
+          </td>
+          <td>
+            <div style="font-weight:500;">{{ inv.client.name }}</div>
+            <div style="font-size:0.75rem; color:var(--text-muted);">{{ inv.client.gstin|default:"No GSTIN" }}</div>
+          </td>
+          <td style="color:var(--text-secondary);">{{ inv.issue_date|date:"d M Y" }}</td>
+          <td style="color:{% if inv.is_overdue %}var(--danger){% else %}var(--text-secondary){% endif %};">
+            {{ inv.due_date|date:"d M Y" }}
+            {% if inv.is_overdue %}<br><span style="font-size:0.7rem;">Overdue</span>{% endif %}
+          </td>
+          <td>
+            <span class="status-badge {{ inv.status_badge_class }}">
+              <span>●</span> {{ inv.get_status_display }}
+            </span>
+          </td>
+          <td class="rupee">₹{{ inv.subtotal|floatformat:2 }}</td>
+          <td class="rupee" style="color:var(--warning);">₹{{ inv.total_tax|floatformat:2 }}</td>
+          <td class="rupee" style="font-weight:700; color:var(--text-primary);">₹{{ inv.grand_total|floatformat:2 }}</td>
+          <td>
+            <div style="display:flex; gap:6px;">
+              <a href="{% url 'invoice_detail' inv.pk %}" class="btn-outline-custom" style="padding:5px 10px; font-size:0.78rem;" title="View">
+                <i class="fas fa-eye"></i>
+              </a>
+              <a href="{% url 'invoice_update' inv.pk %}" class="btn-outline-custom" style="padding:5px 10px; font-size:0.78rem;" title="Edit">
+                <i class="fas fa-edit"></i>
+              </a>
+              <a href="{% url 'invoice_pdf' inv.pk %}" class="btn-outline-custom" style="padding:5px 10px; font-size:0.78rem; color:var(--success); border-color:rgba(16,185,129,.3);" title="Download PDF">
+                <i class="fas fa-file-pdf"></i>
+              </a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div style="text-align:center; padding:60px 0; color:var(--text-muted);">
+    <i class="fas fa-search" style="font-size:2.5rem; margin-bottom:16px; display:block; opacity:.3;"></i>
+    <p>No invoices found. <a href="{% url 'invoice_create' %}" style="color:var(--accent);">Create one</a></p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

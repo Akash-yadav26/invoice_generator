@@ -1,0 +1,69 @@
+{% extends "billing/base.html" %}
+
+{% block topbar_actions %}
+<a href="{% url 'client_create' %}" class="btn-accent" id="btn-add-client">
+  <i class="fas fa-user-plus"></i> Add Client
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="card-custom">
+  <!-- Search -->
+  <form method="get" style="display:flex; gap:12px; margin-bottom:20px;" id="client-filter-form">
+    <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search by name or email..." style="max-width:360px;" id="client-search" />
+    <button type="submit" class="btn-accent" id="btn-client-search"><i class="fas fa-search"></i></button>
+    {% if q %}<a href="{% url 'client_list' %}" class="btn-outline-custom" id="btn-clear-client-search">Clear</a>{% endif %}
+  </form>
+
+  {% if clients %}
+  <div style="overflow-x:auto;">
+    <table class="table-custom" id="clients-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Phone</th>
+          <th>GSTIN</th>
+          <th>City / State</th>
+          <th>Invoices</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for client in clients %}
+        <tr id="client-row-{{ client.pk }}">
+          <td style="font-weight:600; color:var(--text-primary);">{{ client.name }}</td>
+          <td style="color:var(--text-secondary);">{{ client.email }}</td>
+          <td style="color:var(--text-secondary);">{{ client.phone|default:"—" }}</td>
+          <td>
+            {% if client.gstin %}
+            <span style="background:rgba(99,102,241,.1); color:var(--accent); padding:2px 8px; border-radius:5px; font-size:.78rem; font-weight:600;">{{ client.gstin }}</span>
+            {% else %}<span style="color:var(--text-muted);">—</span>{% endif %}
+          </td>
+          <td style="color:var(--text-secondary);">{{ client.city|default:"" }}{% if client.city and client.state %}, {% endif %}{{ client.state|default:"—" }}</td>
+          <td>
+            <span style="background:rgba(59,130,246,.1); color:var(--info); padding:3px 10px; border-radius:12px; font-size:.78rem; font-weight:600;">{{ client.get_invoice_count }}</span>
+          </td>
+          <td>
+            <div style="display:flex; gap:6px;">
+              <a href="{% url 'client_update' client.pk %}" class="btn-outline-custom" style="padding:5px 10px; font-size:.78rem;" title="Edit">
+                <i class="fas fa-edit"></i>
+              </a>
+              <a href="{% url 'client_delete' client.pk %}" class="btn-outline-custom" style="padding:5px 10px; font-size:.78rem; color:var(--danger); border-color:rgba(239,68,68,.3);" title="Delete">
+                <i class="fas fa-trash"></i>
+              </a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div style="text-align:center; padding:60px; color:var(--text-muted);">
+    <i class="fas fa-users" style="font-size:3rem; opacity:.3; display:block; margin-bottom:16px;"></i>
+    <p>No clients yet. <a href="{% url 'client_create' %}" style="color:var(--accent);">Add your first client</a></p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

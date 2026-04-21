@@ -1,0 +1,59 @@
+{% extends "billing/base.html" %}
+{% block topbar_actions %}
+<a href="{% url 'client_list' %}" class="btn-outline-custom" id="btn-back-clients"><i class="fas fa-arrow-left"></i> Back</a>
+{% endblock %}
+{% block content %}
+<div style="max-width:680px; margin:0 auto;">
+<div class="card-custom">
+  <h2 style="font-size:1rem; font-weight:700; margin-bottom:22px; color:var(--text-primary);">
+    <i class="fas fa-user" style="color:var(--accent); margin-right:8px;"></i>{{ action }} Client
+  </h2>
+  <form method="post" id="client-form">
+    {% csrf_token %}
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
+      <div style="grid-column:1/-1;">
+        <label class="form-label">Full Name / Company *</label>
+        {{ form.name }}
+        {% if form.name.errors %}<div style="color:var(--danger); font-size:.78rem; margin-top:4px;">{{ form.name.errors }}</div>{% endif %}
+      </div>
+      <div>
+        <label class="form-label">Email *</label>
+        {{ form.email }}
+        {% if form.email.errors %}<div style="color:var(--danger); font-size:.78rem; margin-top:4px;">{{ form.email.errors }}</div>{% endif %}
+      </div>
+      <div>
+        <label class="form-label">Phone</label>
+        {{ form.phone }}
+      </div>
+      <div style="grid-column:1/-1;">
+        <label class="form-label">Address</label>
+        {{ form.address }}
+      </div>
+      <div>
+        <label class="form-label">City</label>
+        {{ form.city }}
+      </div>
+      <div>
+        <label class="form-label">State</label>
+        {{ form.state }}
+      </div>
+      <div>
+        <label class="form-label">PIN Code</label>
+        {{ form.pincode }}
+      </div>
+      <div>
+        <label class="form-label">GSTIN</label>
+        {{ form.gstin }}
+        <div style="font-size:.72rem; color:var(--text-muted); margin-top:4px;">15-character GST Identification Number</div>
+      </div>
+    </div>
+    <div style="display:flex; gap:12px; margin-top:24px;">
+      <button type="submit" class="btn-accent" style="padding:10px 28px;" id="btn-save-client">
+        <i class="fas fa-save"></i> {{ action }} Client
+      </button>
+      <a href="{% url 'client_list' %}" class="btn-outline-custom" id="btn-cancel-client">Cancel</a>
+    </div>
+  </form>
+</div>
+</div>
+{% endblock %}

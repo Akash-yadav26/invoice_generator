@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Invoice #{{ invoice.invoice_number }}</title>
+  <style>
+    @page { size: A4; margin: 14mm 16mm; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Helvetica, Arial, sans-serif; font-size: 9.5pt; color: #1a202c; background: #fff; }
+
+    /* Header */
+    .header { display: table; width: 100%; margin-bottom: 20pt; border-bottom: 2pt solid #6366f1; padding-bottom: 12pt; }
+    .header-left  { display: table-cell; vertical-align: top; }
+    .header-right { display: table-cell; vertical-align: top; text-align: right; }
+    .company-name { font-size: 18pt; font-weight: bold; color: #6366f1; }
+    .invoice-label { font-size: 20pt; font-weight: bold; color: #1a202c; }
+    .invoice-num   { font-size: 10pt; color: #718096; margin-top: 2pt; }
+    .tagline       { font-size: 8pt; color: #a0aec0; margin-top: 3pt; }
+
+    /* Bill section */
+    .bill-section { display: table; width: 100%; margin-bottom: 20pt; }
+    .bill-left    { display: table-cell; width: 55%; vertical-align: top; }
+    .bill-right   { display: table-cell; width: 45%; vertical-align: top; text-align: right; }
+    .section-label { font-size: 7pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.8pt; color: #a0aec0; margin-bottom: 5pt; }
+    .client-name  { font-size: 11pt; font-weight: bold; color: #2d3748; }
+    .client-info  { font-size: 8.5pt; color: #4a5568; line-height: 1.5; margin-top: 3pt; }
+    .gstin-badge  { display: inline-block; background: #ebf4ff; color: #6366f1; padding: 2pt 7pt; border-radius: 3pt; font-size: 7.5pt; font-weight: bold; margin-top: 5pt; }
+
+    /* Info table */
+    .info-table { width: 100%; border-collapse: collapse; }
+    .info-table td { padding: 3pt 0; font-size: 8.5pt; }
+    .info-label { color: #a0aec0; width: 40%; }
+    .info-value { color: #2d3748; font-weight: 600; text-align: right; }
+
+    /* Status */
+    .status-box { display: inline-block; padding: 3pt 10pt; border-radius: 3pt; font-size: 7.5pt; font-weight: bold; text-transform: uppercase; letter-spacing: .5pt; }
+    .status-PAID     { background: #c6f6d5; color: #276749; }
+    .status-PENDING  { background: #fefcbf; color: #744210; }
+    .status-DRAFT    { background: #e2e8f0; color: #4a5568; }
+    .status-CANCELLED{ background: #fed7d7; color: #9b2c2c; }
+    .status-OVERDUE  { background: #fed7d7; color: #9b2c2c; }
+
+    /* Items table */
+    .items-table     { width: 100%; border-collapse: collapse; margin-bottom: 16pt; }
+    .items-table th  { background: #6366f1; color: #fff; padding: 7pt 10pt; font-size: 7.5pt; text-transform: uppercase; letter-spacing: .5pt; text-align: left; }
+    .items-table th:last-child { text-align: right; }
+    .items-table th:nth-child(4),
+    .items-table th:nth-child(5) { text-align: right; }
+    .items-table td  { padding: 7pt 10pt; font-size: 8.5pt; vertical-align: middle; border-bottom: 0.5pt solid #e2e8f0; }
+    .items-table td:last-child { text-align: right; font-weight: bold; color: #2d3748; }
+    .items-table td:nth-child(4),
+    .items-table td:nth-child(5) { text-align: right; color: #4a5568; }
+    .items-table tr:nth-child(even) td { background: #f7fafc; }
+
+    /* Totals */
+    .totals-wrapper { text-align: right; }
+    .totals-box { display: inline-block; width: 240pt; border: 0.5pt solid #e2e8f0; border-radius: 4pt; padding: 12pt 16pt; margin-bottom: 16pt; }
+    .total-row { display: table; width: 100%; margin-bottom: 5pt; }
+    .total-label { display: table-cell; font-size: 8.5pt; color: #718096; }
+    .total-value { display: table-cell; font-size: 8.5pt; font-weight: 600; text-align: right; color: #2d3748; }
+    .grand-total-label { font-size: 11pt; font-weight: bold; color: #1a202c; }
+    .grand-total-value { font-size: 13pt; font-weight: bold; color: #6366f1; }
+    .divider-line { border: none; border-top: 0.5pt solid #e2e8f0; margin: 8pt 0; }
+    .gst-amount { color: #d97706; }
+
+    /* Notes */
+    .notes-section { margin-top: 10pt; padding: 10pt; background: #f7fafc; border-left: 3pt solid #6366f1; border-radius: 2pt; }
+    .notes-title   { font-size: 8pt; font-weight: bold; margin-bottom: 4pt; color: #4a5568; }
+    .notes-text    { font-size: 8pt; color: #718096; line-height: 1.5; }
+
+    /* Footer */
+    .footer { margin-top: 24pt; border-top: 0.5pt solid #e2e8f0; padding-top: 10pt; text-align: center; font-size: 7.5pt; color: #a0aec0; }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-left">
+    <div class="invoice-label">INVOICE</div>
+    <div class="invoice-num">#{{ invoice.invoice_number }}</div>
+  </div>
+  <div class="header-right">
+    <div class="company-name">InvoicePro</div>
+    <div class="tagline">Professional Billing & GST System</div>
+  </div>
+</div>
+
+<!-- Bill Info -->
+<div class="bill-section">
+  <div class="bill-left">
+    <div class="section-label">Bill To</div>
+    <div class="client-name">{{ invoice.client.name }}</div>
+    <div class="client-info">
+      {{ invoice.client.email }}<br>
+      {% if invoice.client.phone %}{{ invoice.client.phone }}<br>{% endif %}
+      {% if invoice.client.address %}{{ invoice.client.address }}<br>{% endif %}
+      {% if invoice.client.city %}{{ invoice.client.city }}{% if invoice.client.state %}, {{ invoice.client.state }}{% endif %} {{ invoice.client.pincode }}{% endif %}
+    </div>
+    {% if invoice.client.gstin %}
+    <div class="gstin-badge">GSTIN: {{ invoice.client.gstin }}</div>
+    {% endif %}
+  </div>
+
+  <div class="bill-right">
+    <div class="section-label">Invoice Details</div>
+    <table class="info-table">
+      <tr>
+        <td class="info-label">Issue Date</td>
+        <td class="info-value">{{ invoice.issue_date|date:"d M Y" }}</td>
+      </tr>
+      <tr>
+        <td class="info-label">Due Date</td>
+        <td class="info-value">{{ invoice.due_date|date:"d M Y" }}</td>
+      </tr>
+      <tr>
+        <td class="info-label">Status</td>
+        <td class="info-value">
+          <span class="status-box status-{{ invoice.status }}">{{ invoice.get_status_display }}</span>
+        </td>
+      </tr>
+    </table>
+  </div>
+</div>
+
+<!-- Line Items Table -->
+<table class="items-table">
+  <thead>
+    <tr>
+      <th style="width:5%;">#</th>
+      <th style="width:40%;">Description</th>
+      <th style="width:15%;">HSN/SAC</th>
+      <th style="width:10%;">Qty</th>
+      <th style="width:15%;">Rate (₹)</th>
+      <th style="width:15%;">Amount (₹)</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for item in invoice.items.all %}
+    <tr>
+      <td>{{ forloop.counter }}</td>
+      <td>{{ item.description }}</td>
+      <td>{{ item.hsn_code|default:"—" }}</td>
+      <td>{{ item.quantity }}</td>
+      <td>{{ item.unit_price|floatformat:2 }}</td>
+      <td>{{ item.line_total|floatformat:2 }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<!-- Totals -->
+<div class="totals-wrapper">
+  <div class="totals-box">
+    <div class="total-row">
+      <span class="total-label">Subtotal</span>
+      <span class="total-value">₹{{ invoice.subtotal|floatformat:2 }}</span>
+    </div>
+    <div class="total-row">
+      <span class="total-label">CGST ({{ invoice.cgst_rate }}%)</span>
+      <span class="total-value gst-amount">₹{{ invoice.cgst_amount|floatformat:2 }}</span>
+    </div>
+    <div class="total-row">
+      <span class="total-label">SGST ({{ invoice.sgst_rate }}%)</span>
+      <span class="total-value gst-amount">₹{{ invoice.sgst_amount|floatformat:2 }}</span>
+    </div>
+    <hr class="divider-line" />
+    <div class="total-row">
+      <span class="total-label grand-total-label">Grand Total</span>
+      <span class="total-value grand-total-value">₹{{ invoice.grand_total|floatformat:2 }}</span>
+    </div>
+  </div>
+</div>
+
+{% if invoice.notes %}
+<div class="notes-section">
+  <div class="notes-title">Notes</div>
+  <div class="notes-text">{{ invoice.notes }}</div>
+</div>
+{% endif %}
+
+{% if invoice.terms %}
+<div class="notes-section" style="margin-top:8pt; background:#fff9f0; border-color:#d97706;">
+  <div class="notes-title">Terms &amp; Conditions</div>
+  <div class="notes-text">{{ invoice.terms }}</div>
+</div>
+{% endif %}
+
+<div class="footer">
+  Generated by InvoicePro &mdash; {{ invoice.invoice_number }} &mdash; {{ invoice.issue_date|date:"d M Y" }}
+  &nbsp;|&nbsp; Thank you for your business!
+</div>
+
+</body>
+</html>
